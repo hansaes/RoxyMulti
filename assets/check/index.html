@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>环境检测 · RoxyMulti</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #fff; --fg: #1d2129; --fg2: #4e5969; --muted: #86909c; --border: #e5e6eb; --soft: #f2f3f5;
+    --primary: #1677ff; --primary-soft: #e8f3ff; --ok: #00b42a; --warn: #ff7d00; --bad: #f53f3f;
+    --mono: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--fg); font: 13px/1.5 "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 20px 48px; }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  h1 { font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+  h1 .logo { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, #1677ff, #7b61ff); color: #fff; display: grid; place-items: center; font-size: 13px; }
+  .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  button { font: inherit; cursor: pointer; border: 1px solid var(--border); background: var(--card); border-radius: 8px; height: 32px; padding: 0 14px; color: var(--fg); transition: background .15s; }
+  button:hover { background: var(--soft); }
+  button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  button.primary:hover { background: #4096ff; }
+  button:disabled { opacity: .5; pointer-events: none; }
+  .grid { display: grid; gap: 16px; }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+  .g2 { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 900px) { .g4 { grid-template-columns: 1fr 1fr; } .g2 { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+  .card > h2 { font-size: 13px; font-weight: 600; padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .card > h2 small { font-weight: 400; color: var(--muted); font-size: 12px; }
+  .body { padding: 14px 16px; }
+  .stat { padding: 14px 16px; }
+  .stat .k { color: var(--muted); font-size: 12px; }
+  .stat .v { font-size: 18px; font-weight: 600; margin-top: 4px; word-break: break-all; }
+  .stat .v.mono { font-family: var(--mono); font-size: 17px; }
+  .stat .d { color: var(--fg2); font-size: 12px; margin-top: 2px; min-height: 18px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 12px; border-top: 1px solid var(--border); font-size: 12px; vertical-align: middle; }
+  thead th { border-top: 0; background: #f7f8fa; color: var(--fg2); font-weight: 500; }
+  td.mono, .mono { font-family: var(--mono); }
+  .tag { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 6px; font-size: 12px; white-space: nowrap; }
+  .tag.ok { background: #e8ffea; color: var(--ok); }
+  .tag.warn { background: #fff7e8; color: var(--warn); }
+  .tag.bad { background: #ffece8; color: var(--bad); }
+  .tag.info { background: var(--primary-soft); color: var(--primary); }
+  .tag.mute { background: var(--soft); color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: #c9cdd4; }
+  .dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); }
+  .kv { display: grid; grid-template-columns: 110px 1fr auto; gap: 8px 12px; align-items: center; }
+  .kv .k { color: var(--muted); font-size: 12px; }
+  .kv .v { word-break: break-all; }
+  .sites { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  @media (max-width: 900px) { .sites { grid-template-columns: repeat(2, 1fr); } }
+  .site { display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  .site .n { display: flex; align-items: center; gap: 8px; }
+  .site .ms { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .flags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .spin { width: 12px; height: 12px; border: 2px solid #c9cdd4; border-top-color: var(--primary); border-radius: 50%; display: inline-block; animation: s .8s linear infinite; vertical-align: -2px; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  .note { color: var(--muted); font-size: 12px; margin-top: 10px; }
+  .summary { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 12px; margin-bottom: 16px; border: 1px solid var(--border); background: var(--card); }
+  .summary.ok { border-color: #b7eb8f; background: #f6ffed; }
+  .summary.warn { border-color: #ffd591; background: #fff7e6; }
+  .summary.bad { border-color: #ffccc7; background: #fff2f0; }
+  .summary b { font-size: 14px; }
+  .summary ul { margin-left: 18px; color: var(--fg2); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1><span class="logo">R</span>环境检测 <span id="winName" class="sub" style="font-size:13px"></span></h1>
+      <div class="sub">打开窗口时自动检测出口 IP、IP 风险、指纹一致性与常用平台连通性 · <span id="time"></span></div>
+    </div>
+    <button class="primary" id="rerun">重新检测</button>
+  </header>
+
+  <div id="summary" class="summary"><span class="spin"></span><span>检测中…</span></div>
+
+  <div class="grid g4" style="margin-bottom:16px">
+    <div class="card stat"><div class="k">出口 IP</div><div class="v mono" id="sIp">—</div><div class="d" id="sIpD"></div></div>
+    <div class="card stat"><div class="k">位置</div><div class="v" id="sLoc">—</div><div class="d" id="sLocD"></div></div>
+    <div class="card stat"><div class="k">IP 类型</div><div class="v" id="sType">—</div><div class="d" id="sTypeD"></div></div>
+    <div class="card stat"><div class="k">一致性</div><div class="v" id="sCons">—</div><div class="d" id="sConsD"></div></div>
+  </div>
+
+  <div class="grid g2" style="margin-bottom:16px">
+    <div class="card">
+      <h2>IP 风险标记 <small>数据来源 ipapi.is</small></h2>
+      <div class="body"><div class="flags" id="flags"><span class="tag mute">检测中…</span></div><div class="note" id="asnNote"></div></div>
+    </div>
+    <div class="card">
+      <h2>浏览器环境 vs 出口 IP</h2>
+      <div class="body"><div class="kv" id="env"></div></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <h2>多源 IP 比对 <small>各数据库结果不一致或出现不同 IP，说明存在分流或 IP 库标注差异</small></h2>
+    <table>
+      <thead><tr><th style="width:130px">数据源</th><th>IP</th><th>国家/地区</th><th>城市</th><th>时区</th><th>ASN / 运营商</th><th style="width:70px;text-align:right">耗时</th></tr></thead>
+      <tbody id="sources"></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>平台连通性 <small>浏览器内只能判断可达与延迟，无法像服务器脚本那样判断是否解锁</small></h2>
+    <div class="body"><div class="sites" id="sites"></div></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const tag = (cls, text) => `<span class="tag ${cls}">${esc(text)}</span>`;
+$('winName').textContent = decodeURIComponent(location.hash.slice(1) || '');
+
+async function timed(fn) {
+  const t = performance.now();
+  try { return { ok: true, data: await fn(), ms: Math.round(performance.now() - t) }; }
+  catch (e) { return { ok: false, error: e.message || String(e), ms: Math.round(performance.now() - t) }; }
+}
+async function getJson(url, ms = 8000) {
+  const r = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(ms) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+async function getText(url, ms = 8000) {
+  const r = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(ms) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.text();
+}
+
+// 各数据源统一成 { ip, country, cc, city, tz, asn }
+const SOURCES = [
+  { name: 'ipinfo.io', run: async () => { const j = await getJson('https://ipinfo.io/json'); return { ip: j.ip, cc: j.country, country: j.country, city: j.city, tz: j.timezone, asn: j.org }; } },
+  { name: 'ipapi.is', key: 'ipapiis', run: async () => { const j = await getJson('https://api.ipapi.is/'); return { ip: j.ip, cc: j.location?.country_code, country: j.location?.country, city: j.location?.city, tz: j.location?.timezone, asn: j.asn ? `AS${j.asn.asn} ${j.asn.org || ''}` : '', raw: j }; } },
+  { name: 'ip.sb', run: async () => { const j = await getJson('https://api.ip.sb/geoip'); return { ip: j.ip, cc: j.country_code, country: j.country, city: j.city, tz: j.timezone, asn: j.asn ? `AS${j.asn} ${j.asn_organization || j.isp || ''}` : j.isp }; } },
+  { name: 'ipwho.is', run: async () => { const j = await getJson('https://ipwho.is/'); if (j.success === false) throw new Error(j.message || '查询失败'); return { ip: j.ip, cc: j.country_code, country: j.country, city: j.city, tz: j.timezone?.id, asn: j.connection ? `AS${j.connection.asn} ${j.connection.org || j.connection.isp || ''}` : '' }; } },
+  { name: 'freeipapi', run: async () => { const j = await getJson('https://freeipapi.com/api/json'); return { ip: j.ipAddress, cc: j.countryCode, country: j.countryName, city: j.cityName, tz: (j.timeZones || [])[0] || j.timeZone, asn: j.asnOrganization || '' }; } },
+  { name: 'Cloudflare', run: async () => { const t = await getText('https://www.cloudflare.com/cdn-cgi/trace'); const m = Object.fromEntries(t.trim().split('\n').map((l) => l.split('='))); return { ip: m.ip, cc: m.loc, country: m.loc, city: `节点 ${m.colo || ''}`, tz: '', asn: '' }; } },
+];
+
+const SITES = [
+  ['Google', 'https://www.google.com/generate_204'], ['YouTube', 'https://www.youtube.com/favicon.ico'],
+  ['ChatGPT', 'https://chatgpt.com/favicon.ico'], ['Claude', 'https://claude.ai/favicon.ico'],
+  ['Gemini', 'https://gemini.google.com/favicon.ico'], ['Netflix', 'https://www.netflix.com/favicon.ico'],
+  ['Disney+', 'https://www.disneyplus.com/favicon.ico'], ['TikTok', 'https://www.tiktok.com/favicon.ico'],
+  ['X / Twitter', 'https://x.com/favicon.ico'], ['Facebook', 'https://www.facebook.com/favicon.ico'],
+  ['Instagram', 'https://www.instagram.com/favicon.ico'], ['Telegram', 'https://web.telegram.org/favicon.ico'],
+  ['Amazon', 'https://www.amazon.com/favicon.ico'], ['PayPal', 'https://www.paypal.com/favicon.ico'],
+  ['Spotify', 'https://open.spotify.com/favicon.ico'], ['GitHub', 'https://github.com/favicon.ico'],
+  ['Discord', 'https://discord.com/favicon.ico'], ['Reddit', 'https://www.reddit.com/favicon.ico'],
+  ['Steam', 'https://store.steampowered.com/favicon.ico'], ['Microsoft', 'https://www.microsoft.com/favicon.ico'],
+];
+
+// 浏览器 WebRTC 能拿到的公网 IP（srflx），与出口不一致就是泄露
+function webrtcIps(timeout = 4000) {
+  return new Promise((resolve) => {
+    const ips = new Set();
+    let pc;
+    try { pc = new RTCPeerConnection({ iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] }); }
+    catch (_) { return resolve({ blocked: true, ips: [] }); }
+    pc.createDataChannel('x');
+    pc.onicecandidate = (e) => {
+      if (!e.candidate) return;
+      const m = /([0-9]{1,3}(\.[0-9]{1,3}){3}|[0-9a-f]{1,4}(:[0-9a-f]{0,4}){2,7})/i.exec(e.candidate.candidate);
+      if (m && / typ srflx /.test(e.candidate.candidate)) ips.add(m[1]);
+    };
+    pc.createOffer().then((o) => pc.setLocalDescription(o)).catch(() => {});
+    setTimeout(() => { try { pc.close(); } catch (_) {} resolve({ blocked: false, ips: [...ips] }); }, timeout);
+  });
+}
+
+function tzOffset(tz) {
+  try {
+    const d = new Date();
+    const s = d.toLocaleString('en-US', { timeZone: tz, timeZoneName: 'shortOffset' });
+    return (/GMT([+-]\d+(?::\d+)?)?/.exec(s) || [])[1] || '+0';
+  } catch (_) { return '?'; }
+}
+
+function webglRenderer() {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl');
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+  } catch (_) { return '不可用'; }
+}
+
+let running = false;
+async function run() {
+  if (running) return;
+  running = true;
+  $('rerun').disabled = true;
+  $('time').textContent = new Date().toLocaleString();
+  $('summary').className = 'summary';
+  $('summary').innerHTML = '<span class="spin"></span><span>检测中…</span>';
+  $('sources').innerHTML = SOURCES.map((s, i) => `<tr id="src${i}"><td>${esc(s.name)}</td><td colspan="6"><span class="spin"></span></td></tr>`).join('');
+  $('sites').innerHTML = SITES.map(([n], i) => `<div class="site" id="site${i}"><span class="n"><span class="dot"></span>${esc(n)}</span><span class="ms"><span class="spin"></span></span></div>`).join('');
+  $('flags').innerHTML = tag('mute', '检测中…');
+
+  const sitesDone = Promise.all(SITES.map(async ([, url], i) => {
+    const r = await timed(() => fetch(url, { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(8000) }));
+    const cls = !r.ok ? 'bad' : r.ms > 1500 ? 'warn' : 'ok';
+    $(`site${i}`).querySelector('.dot').className = `dot ${cls}`;
+    $(`site${i}`).querySelector('.ms').innerHTML = r.ok ? `${r.ms}ms` : `<span style="color:var(--bad)">不可达</span>`;
+    return r.ok;
+  }));
+
+  const results = await Promise.all(SOURCES.map(async (s, i) => {
+    const r = await timed(s.run);
+    const row = $(`src${i}`);
+    row.innerHTML = r.ok
+      ? `<td>${esc(s.name)}</td><td class="mono">${esc(r.data.ip)}</td><td>${esc(r.data.country)}${r.data.cc && r.data.cc !== r.data.country ? ` (${esc(r.data.cc)})` : ''}</td><td>${esc(r.data.city)}</td><td>${esc(r.data.tz)}</td><td>${esc(r.data.asn)}</td><td style="text-align:right" class="mono">${r.ms}ms</td>`
+      : `<td>${esc(s.name)}</td><td colspan="5" style="color:var(--bad)">失败：${esc(r.error)}</td><td style="text-align:right" class="mono">${r.ms}ms</td>`;
+    return { ...s, ...r };
+  }));
+
+  const ok = results.filter((r) => r.ok);
+  const issues = [];
+  const warns = [];
+  if (!ok.length) {
+    $('summary').className = 'summary bad';
+    $('summary').innerHTML = '<b>无法获取出口 IP</b><span>所有数据源都访问失败，代理可能不可用</span>';
+    $('flags').innerHTML = tag('bad', '无数据');
+    running = false; $('rerun').disabled = false;
+    await sitesDone;
+    return;
+  }
+
+  // 以出现次数最多的 IP 为准
+  const count = {};
+  ok.forEach((r) => { count[r.data.ip] = (count[r.data.ip] || 0) + 1; });
+  const ip = Object.keys(count).sort((a, b) => count[b] - count[a])[0];
+  const main = ok.find((r) => r.key === 'ipapiis' && r.data.ip === ip) || ok.find((r) => r.data.ip === ip);
+  const ccs = new Set(ok.filter((r) => r.data.ip === ip).map((r) => (r.data.cc || '').toUpperCase()).filter(Boolean));
+  if (Object.keys(count).length > 1) issues.push(`不同网站看到的出口 IP 不同（${Object.keys(count).join(' / ')}），存在分流，可能泄露真实网络`);
+  if (ccs.size > 1) warns.push(`各 IP 库对国家的判断不一致（${[...ccs].join(' / ')}）`);
+
+  $('sIp').textContent = ip;
+  $('sIpD').textContent = `${ok.length}/${SOURCES.length} 个数据源响应`;
+  $('sLoc').textContent = [main.data.country, main.data.city].filter(Boolean).join(' · ');
+  $('sLocD').textContent = main.data.asn || '';
+
+  // 风险标记
+  const raw = (ok.find((r) => r.key === 'ipapiis') || {}).data?.raw;
+  if (raw) {
+    const type = raw.asn?.type || raw.company?.type || '';
+    const typeName = { hosting: '机房 / 数据中心', isp: '家宽 / ISP', business: '商业', education: '教育', government: '政府', banking: '金融' }[type] || type || '未知';
+    $('sType').textContent = raw.is_mobile ? '移动网络' : typeName;
+    $('sTypeD').textContent = raw.company?.name || raw.asn?.org || '';
+    const f = [
+      ['数据中心', raw.is_datacenter], ['代理', raw.is_proxy], ['VPN', raw.is_vpn], ['Tor', raw.is_tor],
+      ['滥用记录', raw.is_abuser], ['爬虫', raw.is_crawler], ['移动网络', raw.is_mobile, true],
+    ];
+    $('flags').innerHTML = f.map(([n, v, neutral]) => (v ? tag(neutral ? 'info' : 'bad', `${n}：是`) : tag('ok', `${n}：否`))).join('');
+    $('asnNote').textContent = `ASN 类型：${raw.asn?.type || '—'} · 公司类型：${raw.company?.type || '—'}${raw.company?.abuser_score ? ` · 滥用评分：${raw.company.abuser_score}` : ''}`;
+    if (raw.is_datacenter || type === 'hosting') warns.push('出口是机房 IP，部分平台（风控严格的电商、社媒、AI）容易判为高风险');
+    if (raw.is_proxy || raw.is_vpn || raw.is_tor) warns.push('IP 被数据库标记为代理/VPN');
+    if (raw.is_abuser) issues.push('IP 有滥用记录');
+  } else {
+    // ipapi.is 不通时退回 proxycheck.io
+    const pc = await timed(async () => {
+      const j = await getJson(`https://proxycheck.io/v2/${encodeURIComponent(ip)}?vpn=1&asn=1`);
+      if (j.status !== 'ok' && j.status !== 'warning') throw new Error(j.message || j.status);
+      return j[ip];
+    });
+    if (pc.ok && pc.data) {
+      const d = pc.data;
+      const typeName = { Hosting: '机房 / 数据中心', Residential: '家宽 / ISP', Business: '商业', Wireless: '移动网络', Education: '教育' }[d.type] || d.type || '未知';
+      $('sType').textContent = typeName;
+      $('sTypeD').textContent = d.provider || d.organisation || '';
+      const isProxy = d.proxy === 'yes';
+      $('flags').innerHTML = [
+        d.type === 'Hosting' ? tag('bad', '数据中心：是') : tag('ok', '数据中心：否'),
+        isProxy ? tag('bad', `代理/VPN：是${d.type ? `（${d.type}）` : ''}`) : tag('ok', '代理/VPN：否'),
+        d.risk != null ? tag(d.risk >= 66 ? 'bad' : d.risk >= 33 ? 'warn' : 'ok', `风险分：${d.risk}`) : '',
+      ].join('');
+      $('asnNote').textContent = `数据来源 proxycheck.io（ipapi.is 不可用） · ${d.asn || ''} ${d.organisation || ''}`;
+      if (d.type === 'Hosting') warns.push('出口是机房 IP，部分平台（风控严格的电商、社媒、AI）容易判为高风险');
+      if (isProxy) warns.push('IP 被数据库标记为代理/VPN');
+    } else {
+      $('sType').textContent = '未知';
+      $('flags').innerHTML = tag('mute', '风险数据源均不可用');
+      $('asnNote').textContent = 'ipapi.is 与 proxycheck.io 都无法访问（可能被代理线路屏蔽或跨域限制）';
+    }
+  }
+
+  // 浏览器环境 vs IP
+  const ipTz = (ok.find((r) => r.data.ip === ip && r.data.tz) || {}).data?.tz || '';
+  const brTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const tzMatch = ipTz && (brTz === ipTz || tzOffset(brTz) === tzOffset(ipTz));
+  const lang = navigator.language;
+  const cc = [...ccs][0] || '';
+  const langMatch = !cc || lang.toUpperCase().endsWith('-' + cc) || ['US', 'GB', 'AU', 'CA', 'SG', 'NZ', 'IE', 'IN'].includes(cc) && lang.startsWith('en');
+  const rtc = await webrtcIps();
+  const leak = rtc.ips.filter((x) => x !== ip);
+  if (ipTz && !tzMatch) issues.push(`浏览器时区 ${brTz} 与 IP 时区 ${ipTz} 不一致`);
+  if (!langMatch) warns.push(`浏览器语言 ${lang} 与 IP 国家 ${cc} 不匹配`);
+  if (leak.length) issues.push(`WebRTC 暴露了其他 IP：${leak.join(', ')}`);
+
+  const envRows = [
+    ['时区', `${brTz} (UTC${tzOffset(brTz)})`, ipTz ? (tzMatch ? tag('ok', '与 IP 一致') : tag('bad', `IP 为 ${ipTz}`)) : tag('mute', '无 IP 时区')],
+    ['语言', `${lang} · ${navigator.languages.join(', ')}`, langMatch ? tag('ok', '匹配') : tag('warn', `IP 国家 ${cc}`)],
+    ['WebRTC', rtc.blocked ? '已禁用' : rtc.ips.length ? rtc.ips.join(', ') : '未获取到公网地址', leak.length ? tag('bad', '泄露') : tag('ok', '未泄露')],
+    ['User-Agent', navigator.userAgent, ''],
+    ['平台', `${navigator.platform} · ${navigator.hardwareConcurrency} 核 · ${navigator.deviceMemory ?? '?'} GB`, ''],
+    ['屏幕', `${screen.width}×${screen.height} @${devicePixelRatio}x · 可用 ${screen.availWidth}×${screen.availHeight}`, ''],
+    ['WebGL', webglRenderer(), ''],
+  ];
+  $('env').innerHTML = envRows.map(([k, v, t]) => `<div class="k">${esc(k)}</div><div class="v">${esc(v)}</div><div>${t}</div>`).join('');
+
+  const consOk = !issues.length;
+  $('sCons').innerHTML = consOk ? (warns.length ? '<span style="color:var(--warn)">基本一致</span>' : '<span style="color:var(--ok)">一致</span>') : '<span style="color:var(--bad)">有问题</span>';
+  $('sConsD').textContent = `${issues.length} 个问题 · ${warns.length} 个提醒`;
+
+  const reach = await sitesDone;
+  const down = SITES.filter((_, i) => !reach[i]).map(([n]) => n);
+  if (down.length) warns.push(`不可达：${down.join('、')}`);
+
+  const level = issues.length ? 'bad' : warns.length ? 'warn' : 'ok';
+  const title = { ok: '环境正常', warn: '环境基本正常，有几点需要留意', bad: '发现问题，建议处理后再使用' }[level];
+  $('summary').className = `summary ${level}`;
+  $('summary').innerHTML = `<b>${title}</b>${issues.length + warns.length ? `<ul>${[...issues, ...warns].map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : `<span>出口 ${esc(ip)}，时区、语言与 IP 一致，WebRTC 无泄露</span>`}`;
+  running = false;
+  $('rerun').disabled = false;
+}
+
+$('rerun').addEventListener('click', run);
+run();
+</script>
+</body>
+</html>

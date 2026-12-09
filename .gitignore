@@ -1,0 +1,15 @@
+# dependencies
+node_modules/
+
+# build outputs
+dist/
+release/
+src-tauri/target/
+
+# runtime user data (profiles.json, lumi.conf, process snapshots)
+data/
+
+# misc
+Thumbs.db
+.DS_Store
+*.log

@@ -1,0 +1,5 @@
+# 本机全局 CC/CXX 指向 TDM-GCC，会让 C/C++ 依赖用 GCC 编译、链接 MSVC 时失败。
+# 按目标设为空值，cc 编译器探测会回退到 MSVC（只影响本项目）。
+[env]
+CC_x86_64_pc_windows_msvc = ""
+CXX_x86_64_pc_windows_msvc = ""

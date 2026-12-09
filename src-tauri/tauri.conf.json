@@ -1,0 +1,36 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "RoxyMulti",
+  "mainBinaryName": "RoxyMulti",
+  "version": "1.0.0",
+  "identifier": "local.roxymulti",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:5173",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist/renderer"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "RoxyMulti",
+        "width": 1440,
+        "height": 880,
+        "minWidth": 1080,
+        "minHeight": 640,
+        "center": true,
+        "backgroundColor": "#f6f7f9"
+      }
+    ],
+    "security": { "csp": null }
+  },
+  "bundle": {
+    "active": false,
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.ico"],
+    "resources": {
+      "../assets/": "assets/",
+      "../bin/": "bin/"
+    }
+  }
+}
